@@ -225,12 +225,10 @@ public final class CameraXLivePreviewActivity extends AppCompatActivity
   }
 
   private void bindPreviewUseCase() {
-    if (!PreferenceUtils.isCameraLiveViewportEnabled(this)) {
-      return;
-    }
     if (cameraProvider == null) {
       return;
     }
+
     if (previewUseCase != null) {
       cameraProvider.unbind(previewUseCase);
     }
@@ -268,10 +266,10 @@ public final class CameraXLivePreviewActivity extends AppCompatActivity
           imageProcessor = new PoseDetectorProcessor(
                   this,
                   poseDetectorOptions,
-                  true, // landmark confidence labels
+                  false, // landmark confidence labels
                   false, // Disable Z visualization
                   false, // Disable Z rescaling visualization
-                  true, // sample classification
+                  false, // sample classification
                   true   // Streaming mode
           );
           break;
@@ -296,7 +294,7 @@ public final class CameraXLivePreviewActivity extends AppCompatActivity
 
     ImageAnalysis.Builder builder =
             new ImageAnalysis.Builder()
-                    .setTargetResolution(new Size(640, 480))
+                    .setTargetResolution(new Size(480, 360))
                     .setBackpressureStrategy(
                             ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
                     );
