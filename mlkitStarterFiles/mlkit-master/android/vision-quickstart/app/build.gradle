@@ -1,8 +1,13 @@
 apply plugin: 'com.android.application'
-apply plugin: 'kotlin-android'
 
 android {
+    namespace 'com.google.mlkit.vision.demo'
     compileSdkVersion 34
+
+    buildFeatures {
+        buildConfig true
+    }
+
 
     defaultConfig {
         applicationId "com.google.mlkit.vision.demo"
@@ -13,7 +18,6 @@ android {
         versionCode 11
         versionName "1.11"
         vectorDrawables.useSupportLibrary = true
-        setProperty("archivesBaseName", "vision-quickstart")
     }
     buildTypes {
         proguard {
@@ -31,8 +35,8 @@ android {
             minifyEnabled false
             proguardFiles 'proguard-rules.pro'
         }
-        testBuildType "debug"
     }
+    testBuildType "debug"
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
@@ -51,7 +55,6 @@ repositories {
 }
 
 dependencies {
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
     implementation 'androidx.multidex:multidex:2.0.1'
 
     // Barcode model
