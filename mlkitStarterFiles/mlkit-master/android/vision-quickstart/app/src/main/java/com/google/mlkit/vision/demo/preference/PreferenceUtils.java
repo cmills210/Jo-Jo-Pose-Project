@@ -230,54 +230,22 @@ public class PreferenceUtils {
     return optionsBuilder.build();
   }
 
-  public static PoseDetectorOptionsBase getPoseDetectorOptionsForLivePreview(Context context) {
-    int performanceMode =
-        getModeTypePreferenceValue(
-            context,
-            R.string.pref_key_live_preview_pose_detection_performance_mode,
-            POSE_DETECTOR_PERFORMANCE_MODE_FAST);
-    boolean preferGPU = preferGPUForPoseDetection(context);
-    if (performanceMode == POSE_DETECTOR_PERFORMANCE_MODE_FAST) {
-      PoseDetectorOptions.Builder builder =
-          new PoseDetectorOptions.Builder().setDetectorMode(PoseDetectorOptions.STREAM_MODE);
-      if (preferGPU) {
-        builder.setPreferredHardwareConfigs(PoseDetectorOptions.CPU_GPU);
-      }
-      return builder.build();
-    } else {
-      AccuratePoseDetectorOptions.Builder builder =
-          new AccuratePoseDetectorOptions.Builder()
-              .setDetectorMode(AccuratePoseDetectorOptions.STREAM_MODE);
-      if (preferGPU) {
-        builder.setPreferredHardwareConfigs(AccuratePoseDetectorOptions.CPU_GPU);
-      }
-      return builder.build();
-    }
+  public static PoseDetectorOptionsBase getPoseDetectorOptionsForLivePreview(
+          Context context) {
+
+    return new PoseDetectorOptions.Builder()
+            .setDetectorMode(PoseDetectorOptions.STREAM_MODE)
+            .setPreferredHardwareConfigs(PoseDetectorOptions.CPU)
+            .build();
   }
 
-  public static PoseDetectorOptionsBase getPoseDetectorOptionsForStillImage(Context context) {
-    int performanceMode =
-        getModeTypePreferenceValue(
-            context,
-            R.string.pref_key_still_image_pose_detection_performance_mode,
-            POSE_DETECTOR_PERFORMANCE_MODE_FAST);
-    boolean preferGPU = preferGPUForPoseDetection(context);
-    if (performanceMode == POSE_DETECTOR_PERFORMANCE_MODE_FAST) {
-      PoseDetectorOptions.Builder builder =
-          new PoseDetectorOptions.Builder().setDetectorMode(PoseDetectorOptions.SINGLE_IMAGE_MODE);
-      if (preferGPU) {
-        builder.setPreferredHardwareConfigs(PoseDetectorOptions.CPU_GPU);
-      }
-      return builder.build();
-    } else {
-      AccuratePoseDetectorOptions.Builder builder =
-          new AccuratePoseDetectorOptions.Builder()
-              .setDetectorMode(AccuratePoseDetectorOptions.SINGLE_IMAGE_MODE);
-      if (preferGPU) {
-        builder.setPreferredHardwareConfigs(AccuratePoseDetectorOptions.CPU_GPU);
-      }
-      return builder.build();
-    }
+  public static PoseDetectorOptionsBase getPoseDetectorOptionsForStillImage(
+          Context context) {
+
+    return new PoseDetectorOptions.Builder()
+            .setDetectorMode(PoseDetectorOptions.SINGLE_IMAGE_MODE)
+            .setPreferredHardwareConfigs(PoseDetectorOptions.CPU_GPU)
+            .build();
   }
 
   public static boolean shouldEnableAutoZoom(Context context) {
@@ -361,9 +329,7 @@ public class PreferenceUtils {
   }
 
   public static boolean isCameraLiveViewportEnabled(Context context) {
-    SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
-    String prefKey = context.getString(R.string.pref_key_camera_live_viewport);
-    return sharedPreferences.getBoolean(prefKey, false);
+    return true;
   }
 
   public static int getFaceMeshUseCase(Context context) {

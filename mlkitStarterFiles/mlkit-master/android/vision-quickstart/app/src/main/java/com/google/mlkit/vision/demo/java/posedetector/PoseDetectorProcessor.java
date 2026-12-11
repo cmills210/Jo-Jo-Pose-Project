@@ -40,7 +40,7 @@ public class PoseDetectorProcessor
   private static final String TAG = "PoseDetectorProcessor";
 
   private final PoseDetector detector;
-
+  private PoseHudGraphic poseHudGraphic;
   private final boolean showInFrameLikelihood;
   private final boolean visualizeZ;
   private final boolean rescaleZForVisualization;
@@ -144,6 +144,14 @@ public class PoseDetectorProcessor
             visualizeZ,
             rescaleZForVisualization,
             poseWithClassification.classificationResult));
+    if (poseHudGraphic == null) {
+      poseHudGraphic = new PoseHudGraphic(graphicOverlay);
+    }
+
+    poseHudGraphic.update(poseWithClassification.pose);
+
+    graphicOverlay.add(poseHudGraphic);
+
   }
 
   @Override
