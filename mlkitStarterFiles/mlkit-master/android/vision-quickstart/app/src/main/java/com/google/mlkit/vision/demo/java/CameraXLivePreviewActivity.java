@@ -324,7 +324,7 @@ public final class CameraXLivePreviewActivity extends AppCompatActivity
                   false, // landmark confidence labels
                   false, // Disable Z visualization
                   false, // Disable Z rescaling visualization
-                  true, // sample classification
+                  false, // sample classification
                   true   // Streaming mode
           );
           break;
