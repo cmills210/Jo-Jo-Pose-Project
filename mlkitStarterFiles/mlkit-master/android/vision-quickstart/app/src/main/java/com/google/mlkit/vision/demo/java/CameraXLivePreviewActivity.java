@@ -59,6 +59,11 @@ import com.google.mlkit.vision.demo.preference.PreferenceUtils;
 import com.google.mlkit.vision.demo.preference.SettingsActivity;
 import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions;
 
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.view.Gravity;
+import android.graphics.Color;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -99,6 +104,7 @@ public final class CameraXLivePreviewActivity extends AppCompatActivity
     cameraSelector = new CameraSelector.Builder().requireLensFacing(lensFacing).build();
 
     setContentView(R.layout.activity_vision_camerax_live_preview);
+    addReferenceCaptureButton();
     previewView = findViewById(R.id.preview_view);
     if (previewView == null) {
       Log.d(TAG, "previewView is null");
@@ -143,6 +149,55 @@ public final class CameraXLivePreviewActivity extends AppCompatActivity
           startActivity(intent);
         });
   }
+
+
+  private void addReferenceCaptureButton() {
+
+    Button captureButton = new Button(this);
+
+    captureButton.setText("Capture Reference");
+    captureButton.setTextColor(Color.WHITE);
+    captureButton.setBackgroundColor(
+            Color.rgb(109, 40, 217));
+
+    FrameLayout.LayoutParams params =
+            new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT);
+
+    params.gravity =
+            Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+
+    params.topMargin = (int) (
+            96 * getResources()
+                    .getDisplayMetrics().density);
+
+    addContentView(captureButton, params);
+
+    captureButton.setOnClickListener(view -> {
+
+      captureButton.setEnabled(false);
+      captureButton.setText("Get ready...");
+
+      // Give the user three seconds to get into position.
+      captureButton.postDelayed(() -> {
+
+        if (!isFinishing()
+                && !isDestroyed()
+                && hasWindowFocus()
+                && imageProcessor instanceof PoseDetectorProcessor) {
+
+          ((PoseDetectorProcessor) imageProcessor)
+                  .requestReferenceCapture();
+        }
+
+        captureButton.setText("Capture Reference");
+        captureButton.setEnabled(true);
+
+      }, 3000);
+    });
+  }
+
 
   @Override
   protected void onSaveInstanceState(@NonNull Bundle bundle) {

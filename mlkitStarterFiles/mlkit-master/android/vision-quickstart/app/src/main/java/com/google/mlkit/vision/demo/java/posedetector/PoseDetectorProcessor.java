@@ -33,6 +33,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import android.graphics.Bitmap;
+import android.widget.Toast;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** A processor to run pose detector. */
 public class PoseDetectorProcessor
@@ -41,6 +44,11 @@ public class PoseDetectorProcessor
 
   private final PoseDetector detector;
   private PoseHudGraphic poseHudGraphic;
+  private final PoseSimilarityCalculator similarityCalculator =
+          new PoseSimilarityCalculator();
+
+  private final AtomicBoolean captureRequested =
+          new AtomicBoolean(false);
   private final boolean showInFrameLikelihood;
   private final boolean visualizeZ;
   private final boolean rescaleZForVisualization;
@@ -148,7 +156,9 @@ public class PoseDetectorProcessor
       poseHudGraphic = new PoseHudGraphic(graphicOverlay);
     }
 
-    poseHudGraphic.update(poseWithClassification.pose);
+    poseHudGraphic.update(
+            poseWithClassification.pose,
+            similarityCalculator);
 
     graphicOverlay.add(poseHudGraphic);
 
@@ -163,5 +173,47 @@ public class PoseDetectorProcessor
   protected boolean isMlImageEnabled(Context context) {
     // Use MlImage in Pose Detection by default, change it to OFF to switch to InputImage.
     return true;
+  }
+
+  public void requestReferenceCapture() {
+    captureRequested.set(true);
+  }
+
+  @Override
+  protected boolean consumeReferenceCaptureRequest() {
+    return captureRequested.getAndSet(false);
+  }
+
+  @Override
+  protected void onReferenceCapture(
+          PoseWithClassification result,
+          Bitmap photo,
+          GraphicOverlay graphicOverlay) {
+
+    if (photo == null
+            || !similarityCalculator.capture(result.pose)) {
+
+      Toast.makeText(
+              graphicOverlay.getContext(),
+              "Keep your entire body visible and try again",
+              Toast.LENGTH_SHORT
+      ).show();
+
+      return;
+    }
+
+    if (poseHudGraphic == null) {
+      poseHudGraphic = new PoseHudGraphic(graphicOverlay);
+    }
+
+    poseHudGraphic.setReferencePhoto(photo);
+
+    graphicOverlay.postInvalidate();
+
+    Toast.makeText(
+            graphicOverlay.getContext(),
+            "Reference pose captured",
+            Toast.LENGTH_SHORT
+    ).show();
   }
 }

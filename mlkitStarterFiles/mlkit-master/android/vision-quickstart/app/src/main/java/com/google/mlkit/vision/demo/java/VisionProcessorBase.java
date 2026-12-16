@@ -206,47 +206,79 @@ public abstract class VisionProcessorBase<T> implements VisionImageProcessor {
     @Override
     @RequiresApi(VERSION_CODES.LOLLIPOP)
     @ExperimentalGetImage
-    public void processImageProxy(ImageProxy image, GraphicOverlay graphicOverlay) {
+    public void processImageProxy(
+            ImageProxy image,
+            GraphicOverlay graphicOverlay) {
+
         long frameStartMs = SystemClock.elapsedRealtime();
-        if (isShutdown) {
+
+        if (isShutdown || image.getImage() == null) {
             image.close();
             return;
         }
 
-        Bitmap bitmap = null;
+        boolean captureReference =
+                consumeReferenceCaptureRequest();
 
-        if (isMlImageEnabled(graphicOverlay.getContext())) {
-            MlImage mlImage =
-                    new MediaMlImageBuilder(image.getImage())
-                            .setRotation(image.getImageInfo().getRotationDegrees())
-                            .build();
+        Bitmap capturedPhoto = null;
 
-            requestDetectInImage(
-                    mlImage,
-                    graphicOverlay,
-                    /* originalCameraImage= */ bitmap,
-                    /* shouldShowFps= */ true,
-                    frameStartMs)
-                    // When the image is from CameraX analysis use case, must call image.close() on received
-                    // images when finished using them. Otherwise, new images may not be received or the
-                    // camera may stall.
-                    // Currently MlImage doesn't support ImageProxy directly, so we still need to call
-                    // ImageProxy.close() here.
-                    .addOnCompleteListener(results -> image.close());
-            return;
+        // Convert only the requested reference frame.
+        if (captureReference) {
+            try {
+                capturedPhoto = BitmapUtils.getBitmap(image);
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Reference photo capture failed", e);
+            }
         }
 
-        requestDetectInImage(
-                InputImage.fromMediaImage(image.getImage(), image.getImageInfo().getRotationDegrees()),
-                graphicOverlay,
-                /* originalCameraImage= */ bitmap,
-                /* shouldShowFps= */ true,
-                frameStartMs)
-                // When the image is from CameraX analysis use case, must call image.close() on received
-                // images when finished using them. Otherwise, new images may not be received or the camera
-                // may stall.
-                .addOnCompleteListener(results -> image.close());
+        Task<T> detectionTask;
+
+        if (isMlImageEnabled(graphicOverlay.getContext())) {
+
+            MlImage mlImage =
+                    new MediaMlImageBuilder(image.getImage())
+                            .setRotation(
+                                    image.getImageInfo()
+                                            .getRotationDegrees())
+                            .build();
+
+            detectionTask = requestDetectInImage(
+                    mlImage,
+                    graphicOverlay,
+                    null,
+                    true,
+                    frameStartMs);
+
+        } else {
+
+            detectionTask = requestDetectInImage(
+                    InputImage.fromMediaImage(
+                            image.getImage(),
+                            image.getImageInfo()
+                                    .getRotationDegrees()),
+                    graphicOverlay,
+                    null,
+                    true,
+                    frameStartMs);
+        }
+
+        if (captureReference) {
+
+            final Bitmap referencePhoto = capturedPhoto;
+
+            detectionTask.addOnSuccessListener(
+                    executor,
+                    results -> onReferenceCapture(
+                            results,
+                            referencePhoto,
+                            graphicOverlay));
+        }
+
+        // Always release the frame after processing completes.
+        detectionTask.addOnCompleteListener(
+                results -> image.close());
     }
+
 
     // -----------------Common processing logic-------------------------------------------------------
     private Task<T> requestDetectInImage(
@@ -370,5 +402,16 @@ public abstract class VisionProcessorBase<T> implements VisionImageProcessor {
 
     protected boolean isMlImageEnabled(Context context) {
         return false;
+    }
+
+    protected boolean consumeReferenceCaptureRequest() {
+        return false;
+    }
+
+    protected void onReferenceCapture(
+            T results,
+            Bitmap photo,
+            GraphicOverlay graphicOverlay) {
+        // Implemented by processors supporting reference capture.
     }
 }
